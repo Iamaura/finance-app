@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(npx --yes create-next-app@latest . --ts --tailwind --app --src-dir --eslint --use-npm --import-alias \"@/*\" --no-turbopack --yes)"
+    ]
+  }
+}
