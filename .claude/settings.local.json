@@ -2,7 +2,21 @@
   "permissions": {
     "allow": [
       "Bash(npm --version)",
-      "Bash(npx --yes create-next-app@latest . --ts --tailwind --app --src-dir --eslint --use-npm --import-alias \"@/*\" --no-turbopack --yes)"
+      "Bash(npx --yes create-next-app@latest . --ts --tailwind --app --src-dir --eslint --use-npm --import-alias \"@/*\" --no-turbopack --yes)",
+      "Bash(npm i *)",
+      "Bash(npx --yes shadcn@latest init --yes --base-color slate)",
+      "Bash(npx --yes shadcn@latest init --yes)",
+      "Bash(npx --yes shadcn@latest init --help)",
+      "Bash(npx --yes shadcn@latest add chart badge --yes)",
+      "Bash(npx --yes prisma init --datasource-provider sqlite)",
+      "Bash(npx prisma *)",
+      "Bash(npm uninstall *)",
+      "Bash(npx tsc *)",
+      "Bash(npx next *)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:3137/dashboard)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:3137/transactions)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:3137/portfolio)",
+      "Bash(curl -s -o /dev/null -w \"HTTP %{http_code}\\\\n\" http://localhost:3137/settings)"
     ]
   }
 }

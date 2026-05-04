@@ -1,0 +1,30 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  type        String
+  category    String
+  amount      Float
+  date        DateTime @default(now())
+  description String?
+  isRecurring Boolean  @default(false)
+}
+
+model Stock {
+  ticker      String   @id
+  shares      Float
+  lastPrice   Float?
+  lastUpdated DateTime @updatedAt
+}
+
+model Setting {
+  key   String @id
+  value String
+}
