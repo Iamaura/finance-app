@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   ArrowLeftRight,
   TrendingUp,
-  Settings,
   Wallet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -15,7 +14,6 @@ const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/transactions", label: "Transactions", icon: ArrowLeftRight },
   { href: "/portfolio", label: "Portfolio", icon: TrendingUp },
-  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function NavSidebar() {

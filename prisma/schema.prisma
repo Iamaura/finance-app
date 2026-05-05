@@ -23,8 +23,3 @@ model Stock {
   lastPrice   Float?
   lastUpdated DateTime @updatedAt
 }
-
-model Setting {
-  key   String @id
-  value String
-}

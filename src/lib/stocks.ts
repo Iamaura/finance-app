@@ -1,30 +1,34 @@
 import { db } from "@/lib/db";
-import { getApiKey } from "@/actions/settings";
 
 const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
 
-export async function fetchStockPrice(
-  ticker: string,
-  apiKey: string
-): Promise<number> {
-  const url = `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${encodeURIComponent(
+export async function fetchStockPrice(ticker: string): Promise<number> {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
     ticker
-  )}&apikey=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(url, { cache: "no-store" });
+  )}`;
+  const res = await fetch(url, {
+    cache: "no-store",
+    headers: {
+      "User-Agent":
+        "Mozilla/5.0 (compatible; WealthTracker/1.0; +https://localhost)",
+      Accept: "application/json",
+    },
+  });
   if (!res.ok) {
-    throw new Error(`Alpha Vantage HTTP ${res.status}`);
+    throw new Error(`Yahoo Finance HTTP ${res.status}`);
   }
-  const json = (await res.json()) as Record<string, unknown>;
+  const json = (await res.json()) as {
+    chart?: {
+      result?: Array<{ meta?: { regularMarketPrice?: number } }> | null;
+      error?: { description?: string } | null;
+    };
+  };
 
-  if (json["Note"] || json["Information"]) {
-    throw new Error(
-      String(json["Note"] ?? json["Information"] ?? "Rate limited")
-    );
+  if (json.chart?.error) {
+    throw new Error(json.chart.error.description ?? "Yahoo Finance error");
   }
-  const quote = json["Global Quote"] as Record<string, string> | undefined;
-  const priceStr = quote?.["05. price"];
-  const price = priceStr ? Number(priceStr) : NaN;
-  if (!Number.isFinite(price) || price <= 0) {
+  const price = json.chart?.result?.[0]?.meta?.regularMarketPrice;
+  if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) {
     throw new Error(`No price returned for ${ticker}`);
   }
   return price;
@@ -42,10 +46,8 @@ export type PortfolioRow = {
 export async function getPortfolio(): Promise<{
   rows: PortfolioRow[];
   total: number;
-  hasApiKey: boolean;
 }> {
   const stocks = await db.stock.findMany({ orderBy: { ticker: "asc" } });
-  const apiKey = await getApiKey();
 
   const rows: PortfolioRow[] = await Promise.all(
     stocks.map(async (s) => {
@@ -53,19 +55,19 @@ export async function getPortfolio(): Promise<{
         s.lastPrice == null ||
         Date.now() - s.lastUpdated.getTime() > TWENTY_FOUR_HOURS;
 
-      if (!stale || !apiKey) {
+      if (!stale) {
         return {
           ticker: s.ticker,
           shares: s.shares,
           lastPrice: s.lastPrice,
           lastUpdated: s.lastUpdated,
           value: s.lastPrice != null ? s.shares * s.lastPrice : null,
-          error: !apiKey && s.lastPrice == null ? "No API key" : null,
+          error: null,
         };
       }
 
       try {
-        const price = await fetchStockPrice(s.ticker, apiKey);
+        const price = await fetchStockPrice(s.ticker);
         const updated = await db.stock.update({
           where: { ticker: s.ticker },
           data: { lastPrice: price },
@@ -79,20 +81,22 @@ export async function getPortfolio(): Promise<{
           error: null,
         };
       } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to fetch";
+        console.error(`[getPortfolio] ${s.ticker}: ${message}`);
         return {
           ticker: s.ticker,
           shares: s.shares,
           lastPrice: s.lastPrice,
           lastUpdated: s.lastUpdated,
           value: s.lastPrice != null ? s.shares * s.lastPrice : null,
-          error: err instanceof Error ? err.message : "Failed to fetch",
+          error: message,
         };
       }
     })
   );
 
   const total = rows.reduce((sum, r) => sum + (r.value ?? 0), 0);
-  return { rows, total, hasApiKey: !!apiKey };
+  return { rows, total };
 }
 
 export async function getPortfolioValue(): Promise<number> {
